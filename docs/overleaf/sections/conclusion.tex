@@ -1,0 +1,7 @@
+\section{Conclusão}
+\label{sec:conclusao}
+Foram simulados mil controladores PID, definidos alvos a partir de métricas temporais e implementadas redes feedforward com retropropagação manual. A verificação por diferenças finitas conferiu os gradientes calculados. A prova de Routh--Hurwitz mostrou que o domínio original gera malhas PID estáveis. O número de acomodações registrado evidencia a diferença entre estabilidade e desempenho transitório.
+
+Entre as quatro configurações Quick no banco oficial, os menores MSEs médios de validação ocorreram com tanh, dez neurônios na regressão e vinte na classificação. A comparação a dez neurônios favoreceu tanh frente à sigmoide com taxa e momento fixos. As divergências da regressão na configuração de maior taxa e momento motivam a avaliação fatorial, pois os efeitos isolados ainda não foram medidos.
+
+A RNA mostrou utilidade como triagem, com maior escore médio simulado que a seleção aleatória na execução observada. Na substituição em simulação, o melhor desempenho dentro da faixa de treino coexistiu com falhas de acomodação fora dela e com uma referência linear que reproduziu o PID. Os próximos passos são executar o benchmark Full, avaliar os modelos selecionados no teste oficial e ampliar os ensaios de malha fechada para estudar robustez e estabilidade.

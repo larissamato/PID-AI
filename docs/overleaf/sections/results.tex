@@ -1,0 +1,129 @@
+\section{Resultados e discussão}
+\label{sec:resultados}
+
+\subsection{Análise do dataset}
+A Figura~\ref{fig:gains} mostra a distribuição dos ganhos efetivamente sorteados. As correlações lineares entre pares de ganhos ficaram entre \(-0{,}027\) e \(0{,}043\), próximas de zero. Na Figura~\ref{fig:corr}, \(K_p\) apresenta correlação de \(-0{,}630\) com a subida e de \(-0{,}661\) com a IAE. IAE e ITAE tiveram correlação de \(0{,}937\). Essas associações são descritivas e o cálculo envolvendo acomodação utiliza somente os pares observados.
+\begin{figure}[htbp]
+\centering\includegraphics[width=.98\linewidth]{images/gains.pdf}
+\caption{Distribuições marginais dos ganhos das mil simulações válidas.}
+\label{fig:gains}
+\end{figure}
+\begin{figure}[htbp]
+\centering\includegraphics[width=.76\linewidth]{images/correlation.pdf}
+\caption{Correlação de Pearson entre ganhos e métricas. Cada par usa os valores disponíveis.}
+\label{fig:corr}
+\end{figure}
+A Figura~\ref{fig:temporal} apresenta as distribuições das métricas e a Figura~\ref{fig:pid-examples}, quatro trajetórias do arquivo oficial. A ausência de acomodação em 587 casos resulta do critério na janela de seis segundos. Nos limites inferiores, o valor observado aos seis segundos foi \(0{,}356579\), enquanto o ganho DC foi 1. Esse caso ilustra a distinção entre transitório lento e instabilidade.
+\begin{figure}[htbp]
+\centering\includegraphics[width=.94\linewidth]{images/temporal.pdf}
+\caption{Subida, acomodação, overshoot e IAE. As distribuições excluem medições indisponíveis.}
+\label{fig:temporal}
+\end{figure}
+\begin{figure}[htbp]
+\centering\includegraphics[width=.90\linewidth]{images/pid-examples.pdf}
+\caption{Quatro respostas ao degrau registradas no banco oficial. A linha pontilhada indica o regime analítico.}
+\label{fig:pid-examples}
+\end{figure}
+A distribuição do escore e as contagens das classes estão na Figura~\ref{fig:targets} e na Tabela~\ref{tab:class-balance}. Os alvos do banco oficial variaram entre \(0{,}5714\) e \(0{,}9794\); a classe Inadequado foi majoritária no treino. As contagens de teste são descritivas. O limite de custo \(0{,}37828001\) foi obtido só no treino.
+\begin{figure}[htbp]
+\centering\includegraphics[width=.96\linewidth]{images/targets.pdf}
+\caption{Distribuição do escore e contagem das classes no banco oficial.}
+\label{fig:targets}
+\end{figure}
+\begin{table}[htbp]
+\centering
+\caption{Classes de desempenho na divisão oficial.}
+\label{tab:class-balance}
+\input{tables/class-balance}
+\end{table}
+
+Em verificações didáticas separadas com arquivos do professor, a classificação auxiliar obteve 16 acertos em 18 predições fora da amostra. A regressão auxiliar obteve \(R=0{,}97277\) em 20 predições fora da amostra. As duas avaliações usaram validação cruzada e ajustaram a escala no treino de cada dobra. Esses números dizem respeito aos arquivos auxiliares, cujos atributos não identificam ganhos nem curvas PID.
+
+\subsection{Comparação das topologias}
+A Tabela~\ref{tab:benchmark} reúne todas as configurações Quick do banco principal. O modelo com três neurônios teve MSE médio maior que as variantes com dez nas duas tarefas. A variante com 20 neurônios teve menor média na classificação e divergência nas três sementes da regressão. Como largura, taxas e ativação variam simultaneamente em parte da grade, essas diferenças caracterizam configurações completas. A Figura~\ref{fig:bench} exibe as repetições individuais.
+\begin{table}[htbp]
+\centering\small
+\caption{Topologia e hiperparâmetros no Quick sobre o banco oficial. MSE de validação médio e desvio-padrão amostral das três sementes.}
+\label{tab:benchmark}
+\input{tables/benchmark}
+\end{table}
+\begin{figure}[htbp]
+\centering\includegraphics[width=.98\linewidth]{images/benchmark.pdf}
+\caption{MSE de validação por configuração e semente no banco oficial. A configuração 4 da regressão teve três falhas.}
+\label{fig:bench}
+\end{figure}
+
+\subsection{Influência da taxa de aprendizagem}
+A configuração com \(\eta=0{,}001\) alcançou sua melhor época média perto da época 20 nas duas tarefas. Com \(\eta=0{,}05\), a classificação registrou melhor época média de \(10{,}33\) e a regressão teve estouro numérico. Nesse contraste, a taxa mais alta foi combinada com maior largura, tanh e momento \(0{,}9\), de modo que o efeito isolado de \(\eta\) permanece indeterminado. O limite de vinte épocas também restringe a comparação da convergência.
+
+\subsection{Influência da taxa de momento}
+Pela Equação~\ref{eq:momento}, \(\mu=0\) elimina a contribuição do passo anterior, enquanto \(\mu=0{,}5\) e \(0{,}9\) a mantêm em proporções diferentes. As configurações Quick combinaram cada nível com outras mudanças. O resultado mais desfavorável na regressão ocorreu no par \((\eta,\mu)=(0{,}05,0{,}9)\) com 20 neurônios tanh. As três repetições divergentes permanecem registradas. A comparação fatorial será necessária para identificar se essa sensibilidade se repete quando os demais fatores são fixados.
+
+\subsection{Comparação das funções de ativação}
+Com dez neurônios, taxa \(0{,}01\) e momento \(0{,}5\), substituir sigmoide por tanh reduziu o MSE médio de validação de \(0{,}003367\) para \(0{,}001859\) na regressão e de \(0{,}066120\) para \(0{,}055443\) na classificação. Esse par de configurações, com as mesmas sementes e partições, permite comparar a ativação nesse orçamento de treino. A vantagem observada não determina uma ativação universalmente superior.
+
+\subsection{Resultados de regressão}
+A configuração de referência com dez neurônios sigmoides restaurou a época 18, com MSE de validação \(0{,}003451\) (Tabela~\ref{tab:initial}). A Figura~\ref{fig:conv-reg} mostra os erros de treino e validação. A melhor variante na comparação Quick sobre o banco oficial foi a configuração 3 da Tabela~\ref{tab:benchmark}. O resultado de teste dessa variante no banco oficial permanece pendente.
+
+\begin{table}[htbp]
+\centering
+\caption{Treinos iniciais no banco oficial. Os MSEs correspondem à época restaurada.}
+\label{tab:initial}
+\input{tables/initial-training}
+\end{table}
+\begin{figure}[htbp]
+\centering\includegraphics[width=.76\linewidth]{images/convergence-regression.pdf}
+\caption{MSE de treino e validação na regressão de referência do banco oficial.}
+\label{fig:conv-reg}
+\end{figure}
+
+A Tabela~\ref{tab:smoke-reg} e a Figura~\ref{fig:smoke-reg} dizem respeito ao teste de integração, com três casos do banco de 20 exemplos. O baseline de média teve menor MSE que as três redes. Pearson foi positivo em duas sementes com \(R^2\) negativo, ilustrando a diferença entre associação e erro em relação à média. O \(R\) do baseline fica indefinido porque suas previsões são constantes.
+\begin{table}[htbp]
+\centering\small
+\caption{Regressão na integração Quick com três amostras de teste. Traço indica métrica indefinida.}
+\label{tab:smoke-reg}
+\input{tables/smoke-regression}
+\end{table}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.45\linewidth]{images/smoke-predictions.pdf}
+\hfill
+\includegraphics[width=.51\linewidth]{images/smoke-residuals.pdf}
+\caption{Valores desejados versus previstos e resíduos na integração Quick. Os quatro modelos usam os mesmos três alvos de teste.}
+\label{fig:smoke-reg}
+\end{figure}
+
+\subsection{Resultados de classificação}
+No treino inicial do banco oficial, o menor MSE de validação ocorreu na época 464, com \(0{,}023410\), antes da parada na época 504 (Figura~\ref{fig:conv-cls}). No benchmark reduzido sobre o banco oficial, a configuração 4 teve o menor MSE médio, com desvio-padrão de \(0{,}022660\) entre as sementes.
+\begin{figure}[htbp]
+\centering\includegraphics[width=.76\linewidth]{images/convergence-classification.pdf}
+\caption{MSE de treino e validação na classificação de referência do banco oficial.}
+\label{fig:conv-cls}
+\end{figure}
+A avaliação de integração identificou somente três amostras Inadequado. As três redes e o baseline classificaram todas corretamente. A acurácia, as médias macro e o MSE das saídas aparecem na Tabela~\ref{tab:smoke-cls}. A matriz e o desempenho individual da semente 42 (Figura~\ref{fig:smoke-conf} e Tabela~\ref{tab:smoke-classes}) mostram que a classe Adequado ficou sem suporte. As métricas dessa classe são indefinidas, e a acurácia observada não demonstra capacidade de distinguir as duas classes.
+\begin{table}[htbp]
+\centering\small
+\caption{Classificação na integração Quick com três amostras, todas Inadequado.}
+\label{tab:smoke-cls}
+\input{tables/smoke-classification}
+\end{table}
+\begin{table}[htbp]
+\centering\small
+\caption{Métricas por classe da semente 42 na integração.}
+\label{tab:smoke-classes}
+\input{tables/smoke-classes}
+\end{table}
+\begin{figure}[htbp]
+\centering\includegraphics[width=.52\linewidth]{images/smoke-confusion.pdf}
+\caption{Matriz de confusão da semente 42 na integração Quick. Linhas reais e colunas previstas.}
+\label{fig:smoke-conf}
+\end{figure}
+
+\subsection{Seleção da melhor RNA}
+A Tabela~\ref{tab:winners} identifica as configurações com menor MSE médio de validação entre as executadas na grade Quick do banco oficial. Os três modelos de uma configuração são considerados em conjunto. O teste de integração permite conferir o protocolo com dados reservados da base reduzida e não altera essa escolha. A identificação da melhor configuração do Full e a comparação final com baselines nos 150 casos oficiais dependem da execução pendente.
+\begin{table}[htbp]
+\centering\small
+\caption{Melhores configurações observadas no Quick sobre o banco oficial, selecionadas pela validação.}
+\label{tab:winners}
+\input{tables/best-models}
+\end{table}

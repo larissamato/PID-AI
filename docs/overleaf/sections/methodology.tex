@@ -1,0 +1,97 @@
+\section{Metodologia}
+\label{sec:metodologia}
+
+\subsection{Ambiente de desenvolvimento}
+A execução de referência utilizou Linux e Python 3.14.10. NumPy 2.5.5 implementou as operações da RNA e os geradores aleatórios, SciPy 1.18.1 forneceu integração, referências numéricas e discretização, e Python Control 0.10.2 construiu e simulou a malha. Pandas organizou os registros. Matplotlib e Seaborn produziram gráficos, e Plotly e Streamlit forneceram visualização interativa. A organização distingue simulação, preparação dos dados, RNA e avaliação. O Makefile automatiza os experimentos e pytest verifica as propriedades matemáticas e a integração.
+
+A reprodutibilidade usa sementes registradas para a geração de ganhos, para a partição e para a inicialização e o embaralhamento da rede. Os manifestos registram identificadores, parâmetros de escala e assinaturas dos dados de origem. O relatório de auditoria registrou 139 testes aprovados, incluindo a comparação entre gradientes analíticos e diferenças finitas centrais. A maior discrepância absoluta observada na verificação inicial, entre quatro pares de ativações, foi \(8{,}57\times10^{-11}\).
+
+\subsection{Simulação do controlador PID}
+A tradução do material \cite{ifg2026} preservou a planta, o PID ideal, o degrau, as faixas e a grade temporal da Tabela~\ref{tab:parameters}. A malha foi construída com \texttt{control.tf} e \texttt{control.feedback}, e o degrau foi calculado com \texttt{control.step\_response}. O MATLAB original selecionava trajetórias por dimensões de um arranjo de sistemas e, nos laços finais, usava índices lineares de uma curva com limiares vetoriais de várias curvas. A versão Python calcula cada conjunto de medidas sobre sua própria trajetória.
+
+A última amostra do MATLAB era tratada como regime. Neste trabalho ela representa apenas \(y(6\,\mathrm{s})\), e o regime é determinado pelo ganho DC em sistemas estáveis. A subida usa interpolação linear nos cruzamentos, a acomodação usa a banda inclusiva observada e as integrais da Equação~\ref{eq:integrais} usam trapézios. Houve comparação com soluções analíticas e com \texttt{step\_info}, considerando as diferenças de convenção nos cruzamentos, na banda e no pico \cite{pythoncontrol}. Uma janela estendida é disponibilizada para inspeção e preserva as métricas registradas aos seis segundos.
+
+\begin{table}[htbp]
+\centering
+\caption{Parâmetros da simulação nominal.}
+\label{tab:parameters}
+\begin{tabular}{ll}
+\toprule
+Parâmetro & Valor \\
+\midrule
+\(K_p,K_i,K_d\) & \(0{,}5\) a \(50\); \(0{,}2\) a \(10\); \(0{,}1\) a \(5\) \\
+Degrau e realimentação & Unitários, com realimentação negativa \\
+Horizonte e passo & \(0\) a \(6\) s; \(10^{-4}\) s \\
+Grade & 60.001 instantes por resposta \\
+Amostragem & Uniforme, independente por ganho; semente 42 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Geração dos 1.000 exemplares}
+O gerador \texttt{numpy.random.default\_rng} sorteou mil trincas dentro dos intervalos da Tabela~\ref{tab:parameters}. Cada linha do CSV contém ID, ganhos, métricas, polos, estabilidade e estado de acomodação. O NPZ conserva o vetor temporal compartilhado e as respostas alinhadas pelos mesmos IDs. A geração grava diagnósticos de falhas numéricas e preserva as posições correspondentes. Foram obtidas mil curvas válidas e 413 acomodações em seis segundos. A Tabela~\ref{tab:descriptive} apresenta as estatísticas das medições disponíveis. Valores de acomodação indisponíveis entram no cálculo do alvo pela regra de censura da Subseção~\ref{sec:targets}, sem alterar a medição arquivada.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Estatísticas descritivas do banco principal. DP é o desvio-padrão amostral. A acomodação considera os 413 casos observados.}
+\label{tab:descriptive}
+\input{tables/descriptive}
+\end{table}
+
+\subsection{Entradas e alvos}
+\label{sec:targets}
+Os atributos \(K_p,K_i,K_d\) estão disponíveis antes da simulação e constituem as únicas entradas da rede do banco principal. Os alvos são construídos com subida, acomodação, overshoot e IAE. Seja \(m_i\in[0,1]\) a métrica reescalada por Min--Max do treino e truncada nesse intervalo. O custo \(J\) e o escore \(S\) são
+\begin{equation}
+J=0{,}25m_{\rm sub}+0{,}35m_{\rm acom}
+  +0{,}25m_{\rm over}+0{,}15m_{\rm IAE},
+\qquad S=\frac{1}{1+J}.
+\label{eq:score}
+\end{equation}
+Um custo menor indica um transitório mais favorável segundo os pesos adotados. Para uma resposta que não acomoda na janela, usa-se \(7\,\mathrm{s}\) na acomodação apenas para o escore. Se a subida estiver indefinida nessa mesma curva, aplica-se também a penalidade de \(7\,\mathrm{s}\) à subida. Registros com falhas ou métricas necessárias indisponíveis após esse tratamento são inelegíveis.
+
+A classe Adequado exige acomodação em seis segundos e \(J\) menor ou igual ao percentil 50 dos custos de treino aptos. A ordem one-hot é Adequado \((1,0)\), Inadequado \((0,1)\). Esse alvo descreve desempenho e a estabilidade é avaliada separadamente pela Equação~\ref{eq:routh}. A regressão pelo escore atende à modalidade proposta no enunciado \cite{ifg2026}.
+
+\subsection{Pré-processamento}
+Os IDs são ordenados e permutados com semente 42. A divisão oficial tem 700 exemplos de treino, 150 de validação e 150 de teste. Min--Max aplica \((x-x_{\min})/(x_{\max}-x_{\min})\); Z-score aplica \((x-\mu)/\sigma\), com média \(\mu\) e desvio populacional \(\sigma\). Os parâmetros vêm apenas do treino apto, com divisor 1 para coluna constante. As redes do banco principal usam Z-score nas entradas e o Min--Max com truncamento na construção dos alvos, conforme a Equação~\ref{eq:score}. A divisão não usa estratificação, reamostragem ou balanceamento. A validação orienta a seleção e o teste oficial de 150 casos permanece reservado.
+
+\subsection{Configuração dos experimentos}
+O treinamento inicial usa 10 neurônios intermediários sigmoides, taxa \(0{,}01\), momento \(0{,}5\), semente 42, tolerância \(10^{-6}\), paciência de 40 épocas e limite de mil épocas. A saída é linear na regressão e softmax na classificação. A Tabela~\ref{tab:protocols} diferencia os protocolos. A grade Quick sobre o banco oficial usa as quatro configurações da Tabela~\ref{tab:benchmark}, cada uma com as sementes 42, 73 e 101, até 20 épocas e paciência 10. A seleção é pelo menor MSE médio de validação entre configurações com as três repetições concluídas.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Protocolos do banco PID. A avaliação de integração usa uma base independente de 20 exemplos.}
+\label{tab:protocols}
+\begin{tabular}{lrrrr}
+\toprule
+Protocolo & Treino & Validação & Configurações por tarefa & Máx. épocas\\
+\midrule
+Inicial & 700 & 150 & 1 & 1.000\\
+Quick no banco oficial & 700 & 150 & 4 & 20\\
+Integração Quick & 14 & 3 & 4 & 20\\
+Full planejado & 700 & 150 & 90 & 1.000\\
+\bottomrule
+\end{tabular}
+\end{table}
+A grade Full, ainda pendente de execução, cruza larguras \(3,5,10,15,20\), taxas \(0{,}001,0{,}01,0{,}05\), momentos \(0,0{,}5,0{,}9\) e as duas ativações. São 540 treinamentos nas duas tarefas com três sementes por combinação. A base de integração Quick tem 14/3/3 exemplos e serve para conferir a cadeia de geração, treino, seleção e avaliação, em saídas separadas.
+
+\subsection{Métricas de avaliação}
+Para \(N\) alvos escalares e resíduos \(e_i=y_i-\hat y_i\), a regressão avalia
+\begin{align}
+\mathrm{MSE}&=\frac1N\sum_i e_i^2, &
+\mathrm{RMSE}&=\sqrt{\mathrm{MSE}}, &
+\mathrm{MAE}&=\frac1N\sum_i |e_i|,\label{eq:regmetrics}\\
+R&=\frac{\sum_i(y_i-\bar y)(\hat y_i-\overline{\hat y})}
+{\sqrt{\sum_i(y_i-\bar y)^2\sum_i(\hat y_i-\overline{\hat y})^2}},\label{eq:pearson}\\
+R_{\rm det}^{2}&=1-\frac{\sum_i e_i^2}{\sum_i(y_i-\bar y)^2}.\label{eq:r2}
+\end{align}
+As barras indicam médias das séries avaliadas. Pearson \(R\) mede associação centrada e fica indefinido se uma série é constante. O coeficiente de determinação compara o erro quadrático à dispersão dos alvos, pode ser negativo e fica indefinido para alvos constantes. Por exemplo, uma previsão deslocada por uma constante pode ter \(R=1\) e \(R_{\rm det}^{2}<0\).
+
+Na classificação, a classe prevista é a posição da maior saída. Na matriz \(C\), as linhas representam classes reais e as colunas, classes previstas. Para a classe \(k\), \(T_k=C_{kk}\), \(S_k=\sum_j C_{kj}\) e \(P_k=\sum_i C_{ik}\) são acertos, suporte e número de previsões dessa classe. As medidas são
+\begin{equation}
+\mathrm{Acc}=\frac{\operatorname{tr}(C)}{N},\quad
+\mathrm{Prec}_k=\frac{T_k}{P_k},\quad
+\mathrm{Recall}_k=\frac{T_k}{S_k},\quad
+F1_k=\frac{2T_k}{P_k+S_k}.
+\label{eq:classmetrics}
+\end{equation}
+O erro das saídas usa a Equação~\ref{eq:loss} sobre os alvos one-hot. Denominadores nulos produzem medidas indefinidas e a média macro considera as classes com medida definida \cite{sokolova2009}. Os modelos de referência usam a média dos alvos de treino para regressão e a classe majoritária do treino para classificação.

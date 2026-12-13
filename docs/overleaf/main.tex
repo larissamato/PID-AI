@@ -1,0 +1,45 @@
+\documentclass[11pt,a4paper,onecolumn]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english,brazil]{babel}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,booktabs,graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+\pagestyle{plain}
+
+% Edite somente os dois campos abaixo para identificar a entrega.
+\newcommand{\autoria}{Nome(s) do(s) estudante(s)}
+\newcommand{\docente}{Nome do(a) professor(a)}
+\title{\bfseries Avaliação de Redes Neurais Artificiais Feedforward com Retropropagação do Erro Aplicadas a Sistemas de Controle PID}
+\author{\autoria\\Instituto Federal de Goiás (IFG)\\
+Engenharia de Controle e Automação --- Inteligência Artificial\\Docente: \docente}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+Este trabalho investiga redes neurais feedforward para estimar a qualidade de respostas com controlador proporcional--integral--derivativo (PID) e para imitar sua ação em malha fechada. A rede e a retropropagação foram implementadas manualmente em NumPy. O banco principal contém mil respostas simuladas. O critério de Routh--Hurwitz comprova a estabilidade da malha PID no domínio dos ganhos, embora apenas 413 respostas acomodem em seis segundos. Na comparação reduzida sobre o banco principal, 21 de 24 treinamentos foram concluídos. Os menores erros quadráticos médios de validação foram \(0{,}001859\) na regressão e \(0{,}045779\) na classificação. Em uma busca de orçamento igual, a seleção assistida obteve escore simulado médio de \(0{,}858\), ante \(0{,}708\) no sorteio. Na substituição em simulação, a rede acomodou nos quatro casos inéditos dentro da faixa de treino e em um de três casos fora dela. A comparação fatorial completa e a avaliação no teste oficial permanecem pendentes.
+
+\noindent\textbf{Palavras-chave.} Redes neurais feedforward. Retropropagação. Controle PID. Sintonia de ganhos. Simulação.
+\end{abstract}
+\begin{otherlanguage}{english}
+\begin{abstract}
+This study investigates feedforward neural networks for estimating the response quality of proportional--integral--derivative (PID) control and for imitating its control action in closed-loop simulation. The network and backpropagation were implemented manually in NumPy. The main dataset contains 1,000 simulated responses. The Routh--Hurwitz criterion establishes PID closed-loop stability across the gain range, although only 413 responses settle within six seconds. In a reduced comparison on the main dataset, 21 of 24 training runs completed. The lowest average validation mean squared errors were \(0.001859\) for regression and \(0.045779\) for classification. With equal simulation budgets, neural screening achieved a mean simulated score of \(0.858\), compared with \(0.708\) for random selection. In direct replacement simulations, the network settled in all four unseen in-range cases and in one of three out-of-range cases. The full factorial comparison and the official held-out test evaluation remain pending.
+
+\noindent\textbf{Keywords.} Feedforward neural networks. Backpropagation. PID control. Gain tuning. Simulation.
+\end{abstract}
+\end{otherlanguage}
+
+\input{sections/introduction}
+\input{sections/theoretical_foundation}
+\input{sections/methodology}
+\input{sections/results}
+\input{sections/control_application}
+\input{sections/limitations}
+\input{sections/conclusion}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

@@ -1,0 +1,22 @@
+[project]
+name = "rna-pid-lab"
+version = "0.1.0"
+description = "Laboratório acadêmico de RNA feedforward aplicada a controle PID"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "numpy==2.5.5",
+    "scipy==1.18.1",
+    "control==0.10.2",
+    "pandas==3.1.2",
+    "matplotlib==3.11.2",
+    "seaborn==0.13.2",
+    "plotly==7.2.0",
+    "streamlit==1.68.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

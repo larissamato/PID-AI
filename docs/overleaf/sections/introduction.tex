@@ -1,0 +1,8 @@
+\section{Introdução}
+\label{sec:introducao}
+
+Sistemas de controle ajustam a ação aplicada a um processo para que sua saída acompanhe uma referência. Em malha fechada, a medição da saída permite corrigir desvios durante a operação. O controlador proporcional--integral--derivativo (PID) combina três ações baseadas no erro, e seus ganhos influenciam o compromisso entre rapidez, oscilações e esforço de controle \cite{ogata2010}. A planta e o programa distribuídos na disciplina de Inteligência Artificial do IFG definem um caso em que essas diferenças podem ser investigadas por simulação \cite{ifg2026}.
+
+Uma rede neural artificial (RNA) pode aprender a prever a qualidade de uma combinação de ganhos ou a aproximar a ação aplicada à planta \cite{haykin2009}. Esses dois usos respondem a perguntas distintas. Na sintonia assistida, a RNA classifica ou ordena candidatos, enquanto o PID permanece na malha. Na substituição direta, a saída da RNA entra na planta e altera as observações futuras. Uma previsão precisa sobre exemplos estáticos, portanto, tem alcance diferente de uma avaliação em malha fechada.
+
+O objetivo geral foi avaliar empiricamente RNAs feedforward treinadas por retropropagação manual em aplicações de controle PID. Os objetivos específicos foram simular a planta em mil combinações de ganhos, definir alvos a partir de métricas temporais, comparar arquiteturas e parâmetros de treinamento por validação e investigar o uso de uma rede na triagem de ganhos e na imitação da ação de controle. A questão central é quanto cada experimento permite concluir sobre qualidade transitória, seleção de modelos e extrapolação.

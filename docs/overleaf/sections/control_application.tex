@@ -1,0 +1,73 @@
+\section{Aplicação da RNA ao sistema de controle}
+\label{sec:aplicacao}
+
+\subsection{Sintonia assistida pela RNA}
+A Figura~\ref{fig:modes} distingue as aplicações. Na sintonia assistida, a regressão inicial pontuou mil novas trincas sorteadas com semente 2027, distinta da geração do treino. Foram simuladas as dez combinações mais bem ranqueadas e dez selecionadas uniformemente sem reposição no mesmo universo. Ambos os grupos receberam o mesmo orçamento de simulação e o mesmo escore da Equação~\ref{eq:score}. A rede só participou da triagem, enquanto o PID produziu a ação de controle.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Latex,every node/.style={font=\small}]
+\node[draw,align=center] (g) at (0,0) {Ganhos\\candidatos};
+\node[draw,align=center] (r) at (3,0) {RNA estima\\qualidade};
+\node[draw,align=center] (p) at (6,0) {PID com\\ganhos eleitos};
+\node[draw] (a) at (9,0) {Planta};
+\node[draw,align=center] (x) at (0,-1.8) {\(e,I,D\)\\da própria malha};
+\node[draw,align=center] (n) at (4.5,-1.8) {RNA determina \(u_k\)};
+\node[draw] (b) at (9,-1.8) {Planta};
+\draw[->] (g)--(r); \draw[->] (r)--(p); \draw[->] (p)--(a);
+\draw[->] (x)--(n); \draw[->] (n)--(b);
+\draw[->] (b.south) |- (0,-2.6) -- (x.south);
+\end{tikzpicture}
+\caption{Sintonia assistida (acima) e ação neural em realimentação direta (abaixo).}
+\label{fig:modes}
+\end{figure}
+
+A seleção pela RNA obteve escore simulado médio \(0{,}857920\), ante \(0{,}708340\) pela seleção aleatória. Acomodaram 10/10 e 2/10, respectivamente. As Tabelas~\ref{tab:tuning} e \ref{tab:tune-time} e a Figura~\ref{fig:tune} comparam o melhor controlador efetivamente medido em cada grupo. A trinca de maior escore previsto na RNA teve escore simulado \(0{,}829722\); a melhor simulada ocupava a nona posição no ranking previsto. Portanto, a triagem foi favorável nessa amostra, mas a verificação numérica permaneceu decisiva para a escolha final.
+\begin{table}[htbp]
+\centering\small
+\caption{Ganhos e escores do melhor PID simulado de cada estratégia.}
+\label{tab:tuning}
+\input{tables/tuning}
+\end{table}
+\begin{table}[htbp]
+\centering\small
+\caption{Métricas temporais dos controladores da Tabela~\ref{tab:tuning}.}
+\label{tab:tune-time}
+\input{tables/tuning-response}
+\end{table}
+\begin{figure}[htbp]
+\centering\includegraphics[width=.84\linewidth]{images/tuning.pdf}
+\caption{Respostas dos dois melhores PIDs confirmados em simulação.}
+\label{fig:tune}
+\end{figure}
+Na repetição de auditoria registrada nos metadados, normalizar e prever as mil trincas levou cerca de \(0{,}54\) ms. Cada grupo de dez simulações, incluindo o recálculo dos escores, levou cerca de \(4{,}38\) s e \(4{,}37\) s, respectivamente. Esses tempos medem a execução local e excluem a escrita de arquivos e figuras. Eles comparam inferência e simulação, que têm papéis diferentes na triagem.
+
+\subsection{Substituição direta em simulação}
+Usou-se como professor o PID selecionado pela triagem neural da Tabela~\ref{tab:tuning}. Neste experimento separado, os estados \(x=(y,\dot y)\) evoluem com retenção de ordem zero e passo \(h=0{,}02\) s. A cada passo, o erro é \(e_k=r_k-y_k\), a integral segue \(I_{k+1}=I_k+h e_k\), e a derivada filtrada satisfaz
+\begin{equation}
+D_k=\alpha D_{k-1}-(1-\alpha)\frac{y_k-y_{k-1}}{h},
+\qquad
+\alpha=e^{-h/\tau},\quad \tau=0{,}1\,\mathrm{s}.
+\label{eq:deriv}
+\end{equation}
+Com \(D_0=0\), a Equação~\ref{eq:deriv} filtra a variação da medição com sinal negativo, removendo o salto da referência do termo derivativo. A ação do professor \(u_k=K_pe_k+K_iI_k+K_dD_k\) define o alvo para a RNA \(3\!-\!10\!-\!1\) com tanh. O conjunto contém 23 trajetórias com referências e condições iniciais variadas, separadas integralmente em 12 de treino, quatro de validação e sete de teste. O MSE normalizado mínimo de validação foi aproximadamente \(0{,}000845\), na época 58.
+
+A rede fornece a ação \(u_k\) e recebe características calculadas a partir de sua própria trajetória. Uma referência linear sem intercepto, ajustada por mínimos quadrados nas mesmas características de treino, recuperou os coeficientes do PID e reproduziu suas trajetórias até a precisão numérica. A Tabela~\ref{tab:controllers} separa referências inéditas dentro e fora da faixa de treino. O MSE de imitação é medido sobre características do professor e o IAE, na malha resultante de cada controlador.
+\begin{table}[htbp]
+\centering\small
+\caption{Teste em malha fechada. Acomodação é a contagem de casos em seis segundos.}
+\label{tab:controllers}
+\input{tables/controllers}
+\end{table}
+
+A RNA acomodou nos quatro casos inéditos dentro da faixa e em um dos três externos. Não acomodou para as referências \(0{,}35\) e \(-0{,}65\). No segundo caso, o IAE subiu de \(0{,}269315\) para \(3{,}426010\), e a RNA não atingiu 90\% do deslocamento solicitado. As Figuras~\ref{fig:neural-in} e \ref{fig:neural-out} comparam saídas e ações. As 21 simulações terminaram a janela sem disparar a proteção contra estados, entradas ou ações não finitos ou excessivos. Isso documenta o comportamento observado nos ensaios; uma prova de estabilidade matemática da malha neural requer análise adicional.
+\begin{figure}[htbp]
+\centering\includegraphics[width=.91\linewidth]{images/neural-in-range.pdf}
+\caption{Saída e ação de controle em uma referência inédita dentro da faixa de treino.}
+\label{fig:neural-in}
+\end{figure}
+\begin{figure}[htbp]
+\centering\includegraphics[width=.91\linewidth]{images/neural-out-range.pdf}
+\caption{Saída e ação de controle para referência \(-0{,}65\), fora da faixa de treino.}
+\label{fig:neural-out}
+\end{figure}

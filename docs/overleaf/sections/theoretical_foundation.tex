@@ -1,0 +1,141 @@
+\section{Fundamentação teórica}
+\label{sec:teoria}
+
+\subsection{Sistemas de controle PID}
+Em malha aberta, a ação independe da saída medida. Em malha fechada com realimentação negativa, o controlador atua sobre \(e(t)=r(t)-y(t)\), diferença entre a referência \(r\) e a saída \(y\), conforme a Figura~\ref{fig:pid-blocos}. A ação proporcional responde ao erro atual e pode reduzir o tempo de subida. A integral acumula erro e pode eliminar o desvio persistente, mas também prolongar o transitório. A derivativa reage à variação do erro e pode amortecer o transitório, com sensibilidade a mudanças abruptas e ruído. Esses efeitos dependem da combinação dos ganhos e da dinâmica da planta \cite{ogata2010}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Latex, every node/.style={font=\small}]
+\node[draw,circle] (sum) at (0,0) {$\Sigma$};
+\node[draw,minimum width=25mm] (c) at (2.4,0) {$C(s)$};
+\node[draw,minimum width=25mm] (g) at (5,0) {$G(s)$};
+\draw[->] (-1.7,0) node[left] {$r$} -- node[above] {$+$} (sum);
+\draw[->] (sum) -- node[above] {$e$} (c);
+\draw[->] (c) -- node[above] {$u$} (g);
+\draw[->] (g) -- (7,0) node[right] {$y$};
+\draw[->] (6.3,0) |- (0,-1) -- node[right,pos=.65] {$-$} (sum.south);
+\end{tikzpicture}
+\caption{Malha com PID e realimentação negativa unitária. A ação \(u\) é aplicada à planta.}
+\label{fig:pid-blocos}
+\end{figure}
+
+No domínio de Laplace, com variável complexa \(s\), a planta nominal \(G\), o PID ideal \(C\) e a função de transferência \(T\) da referência à saída são
+\begin{align}
+G(s)&=\frac{1}{s^2+5s+3},
+& C(s)&=K_p+\frac{K_i}{s}+K_d s, \label{eq:planta}\\
+T(s)&=\frac{C(s)G(s)}{1+C(s)G(s)}
+=\frac{K_ds^2+K_ps+K_i}{s^3+(5+K_d)s^2+(3+K_p)s+K_i}.
+\label{eq:malha}
+\end{align}
+Os ganhos \(K_p,K_i,K_d\) ponderam as ações proporcional, integral e derivativa. A Equação~\ref{eq:malha} resulta da expressão de realimentação unitária e determina a dinâmica da malha simulada.
+
+\subsection{Estabilidade e desempenho temporal}
+Os polos da Equação~\ref{eq:malha} são as raízes do denominador. Para o cúbico \(s^3+as^2+bs+c\), com \(a=5+K_d\), \(b=3+K_p\) e \(c=K_i\), a primeira coluna da tabela de Routh é \(1,a,(ab-c)/a,c\). Pelos intervalos do enunciado, \(a\ge5{,}1\), \(b\ge3{,}5\) e \(0{,}2\le c\le10\). Assim,
+\begin{equation}
+ab-c\ge 5{,}1\cdot3{,}5-10=7{,}85>0.
+\label{eq:routh}
+\end{equation}
+Como todos os termos da primeira coluna são estritamente positivos, não há polos no semiplano direito nem no eixo imaginário pelo critério de Routh--Hurwitz \cite{ogata2010}. O resultado vale para todo o domínio nominal e demonstra estabilidade assintótica do PID nesta planta. O teorema do valor final fornece \(y_\infty=T(0)=1\) para degrau unitário.
+
+O tempo de subida mede o intervalo entre os cruzamentos de 10\% e 90\% do regime. O tempo até 1\% sinaliza o início da resposta. O tempo de acomodação é a primeira amostra após a última saída da banda de \(\pm2\%\) que permanece dentro dela até o fim da observação. O tempo de pico identifica o primeiro máximo amostrado. O overshoot percentual é o excesso máximo acima do regime em proporção ao seu módulo, e \(e_\infty=r-y_\infty\) é o erro de regime. Assim, estabilidade é uma propriedade da dinâmica, enquanto qualidade transitória depende da trajetória e do horizonte escolhido \cite{pythoncontrol}.
+
+Com \(t_f\) como último instante simulado, três índices quantificam o erro ao longo da janela:
+\begin{equation}
+\mathrm{IAE}=\int_0^{t_f}|e(t)|\,dt,\quad
+\mathrm{ISE}=\int_0^{t_f} e(t)^2\,dt,\quad
+\mathrm{ITAE}=\int_0^{t_f} t\,|e(t)|\,dt.
+\label{eq:integrais}
+\end{equation}
+A IAE acumula o módulo do erro, a ISE enfatiza desvios grandes e a ITAE dá maior peso a erros tardios.
+
+\subsection{Redes neurais artificiais}
+Um neurônio combina as entradas \(x_i\) com pesos sinápticos \(w_i\), soma um viés \(b\) ao resultado e aplica uma ativação \(f\):
+\begin{equation}
+u=\sum_{i=1}^{n}w_i x_i,\qquad z=u+b,\qquad \hat y=f(z).
+\label{eq:neuronio}
+\end{equation}
+A soma ponderada \(u\) sintetiza as entradas, o potencial \(z\) incorpora o deslocamento e \(\hat y\) é a saída do neurônio. A Figura~\ref{fig:neuronio} representa esse fluxo. No aprendizado supervisionado, pares de entradas e alvos orientam o ajuste. Regressão estima um alvo contínuo. Classificação atribui a amostra a uma classe \cite{haykin2009}.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Latex,every node/.style={font=\small}]
+\node[draw] (x) at (0,0) {$x_1,\dots,x_n$};
+\node[draw] (s) at (3,0) {$u=x^\top w$};
+\node[draw] (b) at (5.6,0) {$z=u+b$};
+\node[draw] (f) at (8.2,0) {$\hat y=f(z)$};
+\draw[->] (x)--(s); \draw[->] (s)--(b); \draw[->] (b)--(f);
+\end{tikzpicture}
+\caption{Operações de um neurônio artificial.}
+\label{fig:neuronio}
+\end{figure}
+
+\subsection{Arquitetura feedforward}
+Na Figura~\ref{fig:rede}, as conexões são densas e seguem da entrada para a saída. Com \(B\) amostras nas linhas de \(X\), \(n\) atributos, \(h\) neurônios intermediários e \(m\) saídas, as operações são
+\begin{equation}
+Z_h=XW_h+b_h,\quad A_h=f_h(Z_h),\quad
+Z_o=A_hW_o+b_o,\quad \hat Y=f_o(Z_o).
+\label{eq:forward}
+\end{equation}
+As matrizes \(W_h\) e \(W_o\) têm dimensões \(n\times h\) e \(h\times m\). Os vieses de dimensões \(h\) e \(m\) são somados por linha. \(Z_h,A_h\) têm dimensão \(B\times h\), e \(Z_o,\hat Y\), \(B\times m\). A largura \(h\) aumenta o número de parâmetros e a flexibilidade da função ajustada, com efeitos sobre custo e generalização.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Latex,every node/.style={font=\small}]
+\node[draw,align=center,minimum height=11mm] (x) at (0,0) {Entrada\\\(K_p,K_i,K_d\)};
+\node[draw,align=center,minimum height=11mm] (h) at (4.5,0) {Intermediária\\\(h\) neurônios};
+\node[draw,align=center,minimum height=11mm] (y) at (9.1,0) {Saída\\\(m=1\) ou \(m=2\)};
+\draw[->] (x)--node[above] {\(W_h,b_h\)} (h);
+\draw[->] (h)--node[above] {\(W_o,b_o\)} (y);
+\end{tikzpicture}
+\caption{Arquitetura para o banco de ganhos. As setas representam conexões densas.}
+\label{fig:rede}
+\end{figure}
+
+\subsection{Funções de ativação}
+A sigmoide \(\sigma\), a tangente hiperbólica \(\tanh\) e a identidade \(f_{\rm lin}\) são aplicadas ao potencial \(z\). Suas expressões e derivadas são
+\begin{align}
+\sigma(z)&=(1+e^{-z})^{-1}, & \sigma'(z)&=\sigma(z)(1-\sigma(z)), \nonumber\\
+\tanh(z)&=\frac{e^z-e^{-z}}{e^z+e^{-z}}, & \tanh'(z)&=1-\tanh^2(z), \label{eq:ativacoes}\\
+f_{\rm lin}(z)&=z, & f'_{\rm lin}(z)&=1. \nonumber
+\end{align}
+As duas ativações intermediárias introduzem não linearidade. A sigmoide é limitada entre zero e um, e a tangente hiperbólica é centrada em zero. Ambas saturam e transmitem gradientes pequenos para potenciais de grande módulo \cite{haykin2009,glorot2010}. A saída linear representa um valor contínuo sem truncamento. Na classificação, usa-se a softmax normalizada por linha. Para a saída \(j\) de uma amostra, \(p_j=\exp(z_j-c)/\sum_\ell\exp(z_\ell-c)\), com \(c=\max_\ell z_\ell\) para estabilidade numérica. A Figura~\ref{fig:ativacoes} mostra as funções e suas derivadas.
+\begin{figure}[htbp]
+\centering\includegraphics[width=.97\linewidth]{images/activations.pdf}
+\caption{Ativações escalares e derivadas usadas na RNA. O painel da identidade usa outra escala vertical.}
+\label{fig:ativacoes}
+\end{figure}
+
+\subsection{Algoritmo Error Backpropagation}
+A retropropagação usa a regra da cadeia para transformar o erro em gradientes dos parâmetros \cite{rumelhart1986}. A inicialização é Xavier uniforme por camada, com limite \(\sqrt{6/(n_{\rm in}+n_{\rm out})}\), em que \(n_{\rm in}\) e \(n_{\rm out}\) são as dimensões de entrada e saída da camada. Os vieses iniciam em zero \cite{glorot2010}. Após a Equação~\ref{eq:forward}, o erro quadrático médio compara o alvo \(Y\) à saída \(\hat Y\):
+\begin{equation}
+L=\frac{1}{Bm}\sum_{i,j}(\hat Y_{ij}-Y_{ij})^2,\qquad
+G=\frac{\partial L}{\partial\hat Y}=\frac{2}{Bm}(\hat Y-Y).
+\label{eq:loss}
+\end{equation}
+Na saída linear, o delta é \(\Delta_o=G\). Na softmax, a contração do jacobiano com \(G\) dá \((\Delta_o)_{ij}=\hat Y_{ij}(G_{ij}-\sum_k G_{ik}\hat Y_{ik})\), em que \(k\) percorre as saídas. O delta intermediário e os gradientes são
+\begin{align}
+\Delta_h&=(\Delta_o W_o^\top)\odot f'_h(Z_h),\label{eq:backprop}\\
+\nabla_{W_h}L&=X^\top\Delta_h, & \nabla_{W_o}L&=A_h^\top\Delta_o,\nonumber\\
+\nabla_{b_h}L&=\mathbf{1}^{\top}\Delta_h, &
+\nabla_{b_o}L&=\mathbf{1}^{\top}\Delta_o. \nonumber
+\end{align}
+O símbolo \(\odot\) denota produto elemento a elemento e \(\mathbf{1}\) tem \(B\) componentes. O fator de média já está na Equação~\ref{eq:loss}. A seguir, para cada peso ou viés \(\theta\), a implementação manual atualiza
+\begin{equation}
+v_t=-\eta\,\nabla_{\theta_t}L+\mu v_{t-1},\qquad
+\theta_{t+1}=\theta_t+v_t.
+\label{eq:momento}
+\end{equation}
+A taxa \(\eta\) determina a escala do passo e o momento \(\mu\) pondera o incremento anterior, inicializado em zero. O SGD faz uma atualização por amostra (\(B=1\)) e embaralha o treino em cada época. O treino termina pela tolerância de erro, limite de épocas ou falta de melhoria na validação. Nesse último protocolo, restaura-se o estado de menor MSE de validação. A Figura~\ref{fig:backprop} sintetiza as etapas. A rede e o treinamento usam operações NumPy explícitas.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Latex,every node/.style={font=\small}]
+\node[draw,align=center] (f) at (0,0) {Propagação\\direta};
+\node[draw,align=center] (e) at (3.2,0) {MSE\\e erro de saída};
+\node[draw,align=center] (g) at (6.3,0) {Deltas\\e gradientes};
+\node[draw,align=center] (s) at (9.8,0) {Atualização\\com momento};
+\draw[->] (f)--(e); \draw[->] (e)--(g); \draw[->] (g)--(s);
+\draw[->] (s.south) |- (0,-1) -- (f.south);
+\end{tikzpicture}
+\caption{Ciclo de retropropagação de uma atualização estocástica.}
+\label{fig:backprop}
+\end{figure}

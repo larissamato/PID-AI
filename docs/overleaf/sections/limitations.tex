@@ -1,0 +1,7 @@
+\section{Limitações}
+\label{sec:limitations}
+As mil respostas descrevem uma planta nominal e um domínio específico de ganhos. Nesse domínio, a estabilidade matemática do PID é demonstrável, mas 587 respostas não acomodaram na janela disponível. A censura e o truncamento da Equação~\ref{eq:score} tornam o escore dependente do horizonte, dos pesos e das escalas de treino. A classificação também depende de um percentil de custo e da exigência de acomodação. Esses critérios são operacionais para o estudo e não representam especificações universais de controle.
+
+O benchmark Quick sobre o banco oficial testa somente quatro das 90 configurações por tarefa e orçamento de até vinte épocas. A extrapolação registrada para o Full é de cerca de 10,1 horas em sequência se todas as 540 execuções alcançarem mil épocas; a parada antecipada e a carga do ambiente alteram essa estimativa. A avaliação reduzida com três exemplos produziu uma única classe no teste e a regressão não superou o baseline. O desempenho oficial e os efeitos fatoriais isolados continuam em aberto.
+
+A sintonia assistida foi comparada com orçamento e semente fixos. A substituição foi testada em sete referências de uma única planta nominal. A perda observada fora da faixa de treino e o desempenho da referência linear limitam a justificativa de uso da RNA neste caso. Ruído, perturbações, saturação física e variações da planta não foram avaliados. A observação de uma janela finita é insuficiente para estabelecer estabilidade da malha neural.
