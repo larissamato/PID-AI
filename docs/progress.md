@@ -147,3 +147,9 @@ Foi validado o ambiente virtual existente. A instalação limpa das dependência
 - `make paper-assets paper-check paper paper-zip` preparou as tabelas e figuras, validou estaticamente 36 arquivos, 56 rótulos e sete fontes bibliográficas, e exportou `results/article/RNA-PID-Overleaf.zip`. A integridade do ZIP foi conferida com `unzip -tq`.
 - As 15 figuras PDF foram abertas com ferramentas Poppler e conferidas em uma folha de revisão. O ambiente não dispõe de pdfLaTeX e BibTeX. O PDF do artigo e as verificações de margens pelo log de compilação permanecem pendentes. Nenhuma distribuição LaTeX foi instalada.
 - `make test` passou com 139 testes. Os hashes dos originais coincidiram com os registrados na auditoria. O benchmark Full, o teste oficial e o preenchimento da autoria e docente permanecem pendentes.
+
+## Guia técnico de estudo — 13/12/2026
+
+- Criado o [guia técnico para a defesa](technical_study_guide.md). Conferidos os 28 alvos do Makefile, 127 excertos Python contra as linhas de origem, os caminhos de 17 figuras e o exemplo numérico 2–2–1 com propagação direta e gradientes analíticos.
+- Verificados os 171 identificadores locais do Full de regressão contra a grade prevista. Há 165 conclusões, cinco falhas e uma interrupção. A consolidação Full e a avaliação oficial permanecem pendentes. Documentadas a coincidência das 20 trincas Quick com o início do banco oficial e a pequena divergência de IAE em test-07.
+- Passaram 25 testes selecionados de neurônio, propagação e derivação. O comando `make paper-check` confirmou 36 arquivos, 56 rótulos, sete fontes e 15 figuras. O ZIP existente passou na verificação de integridade e seu conteúdo coincidiu com os fontes. Não foram reiniciados treinamentos, benchmarks ou simulações. O artigo e a implementação foram preservados.
